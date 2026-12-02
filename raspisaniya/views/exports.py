@@ -440,13 +440,20 @@ def export_teachers_excel(request):
 
 @login_required
 def export_students_excel(request):
-    """Barcha talabalar, ularning fanlari va login/parollarini Excelda yuklab olish"""
+    """Barcha talabalar, ularning barcha fanlari, o'zlashtirilmagan fanlari va login/parollarini bitta Excelda yuklab olish"""
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Talabalar"
 
-    # 1. Sarlavhalarga "Fanlar" qo'shildi
-    headers = ["T/r", "F.I.Sh.", "Guruhi", "O'zlashtirilmagan fanlar", "Login", "Parol"]
+    # 1. Sarlavhalarga "Barcha fanlar" qo'shildi
+    headers = [
+        "T/r",
+        "F.I.Sh.",
+        "Guruhi",
+        "Barcha fanlar",
+        "O'zlashtirilmagan fanlar",
+        "Login",
+    ]
     ws.append(headers)
 
     for col_num, cell in enumerate(ws[1], 1):
@@ -457,13 +464,17 @@ def export_students_excel(request):
     ws.column_dimensions['A'].width = 8
     ws.column_dimensions['B'].width = 35
     ws.column_dimensions['C'].width = 15
-    ws.column_dimensions['D'].width = 35  # Fanlar uchun kattaroq joy ajratildi
-    ws.column_dimensions['E'].width = 20
+    ws.column_dimensions['D'].width = 45
+    ws.column_dimensions['E'].width = 35
     ws.column_dimensions['F'].width = 20
 
-    # 2. Bazadan olish: Fanlarni (debts) ham tezkor yuklash uchun prefetch_related qo'shildi
-    students = Student.objects.select_related('group', 'user').prefetch_related('debts').all().order_by('group__name',
-                                                                                                        'first_name')
+    # 2. Bazadan tezkor yuklash
+    students = (
+        Student.objects.select_related('group', 'user')
+        .prefetch_related('debts', 'coursegroup_set__course__subject')
+        .all()
+        .order_by('group__name', 'first_name')
+    )
 
     for idx, student in enumerate(students, 1):
         # F.I.Sh.
@@ -474,15 +485,24 @@ def export_students_excel(request):
         # Guruh nomi
         group_name = student.group.name if student.group else "Guruhsiz"
 
-        # 3. Fanlarni yig'ish (HTML kodingizdagi debts asosida)
-        subjects_list = [debt.name for debt in student.debts.all()]
-        subjects_str = ", ".join(subjects_list) if subjects_list else "—"
+        # O'zlashtirilmagan fanlar (debts)
+        debts_list = [debt.name for debt in student.debts.all() if debt.name]
+        debts_str = ", ".join(debts_list) if debts_list else "—"
 
-        # 4. Login va Parolni BIR XIL qilish
+        # Barcha fanlar (o'zlashtirilayotgan CourseGroup fanlari + o'zlashtirilmagan debts fanlari)
+        active_subjects = {
+            str(cg.course.subject).strip()
+            for cg in student.coursegroup_set.all()
+            if cg.course and cg.course.subject
+        }
+        debt_subjects = {name.strip() for name in debts_list if name.strip()}
+        all_subjects = sorted(active_subjects | debt_subjects)
+        all_subjects_str = ", ".join(all_subjects) if all_subjects else "—"
+
+        # Login va Parolni BIR XIL qilish
         username = student.user.username if hasattr(student, 'user') and student.user else "Login yo'q"
-        password = username  # <--- Parol aynan Login nima bo'lsa, o'shani oladi
 
-        ws.append([idx, full_name, group_name, subjects_str, username, password])
+        ws.append([idx, full_name, group_name, all_subjects_str, debts_str, username])
 
     response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     response['Content-Disposition'] = 'attachment; filename="Talabalar_Royxati.xlsx"'
