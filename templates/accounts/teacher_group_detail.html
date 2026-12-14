@@ -120,17 +120,17 @@
                         </td>
                         <td class="text-center">
                             {% if row.grade and row.grade.midterm is not None %}
-                                <span class="grade-val">{{ row.grade.midterm }}</span>
+                                <span class="grade-val">{{ row.grade.midterm|floatformat:0 }}</span>
                             {% else %}<span class="text-muted">—</span>{% endif %}
                         </td>
                         <td class="text-center">
                             {% if row.grade and row.grade.current is not None %}
-                                <span class="grade-val">{{ row.grade.current }}</span>
+                                <span class="grade-val">{{ row.grade.current|floatformat:0 }}</span>
                             {% else %}<span class="text-muted">—</span>{% endif %}
                         </td>
                         <td class="text-center">
                             {% if row.grade and row.grade.final is not None %}
-                                <span class="grade-val">{{ row.grade.final }}</span>
+                                <span class="grade-val">{{ row.grade.final|floatformat:0 }}</span>
                             {% else %}<span class="text-muted">—</span>{% endif %}
                         </td>
                         <td>

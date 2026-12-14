@@ -1769,13 +1769,7 @@ def _try_last_resort_expand_weekdays(grp, course, teacher):
                 grp.save()
                 sync_group_language(grp)
                 GroupSchedule.objects.filter(group=grp).delete()
-                GroupSchedule.objects.bulk_create([
-                    GroupSchedule(group=grp, date=d, start_time=times[0], lesson_number=2 * i + 1)
-                    for i, d in enumerate(dates)
-                ] + [
-                    GroupSchedule(group=grp, date=d, start_time=times[1], lesson_number=2 * i + 2)
-                    for i, d in enumerate(dates)
-                ])
+                _create_group_schedules_bulk(grp, dates, p1, p2, course.total_lessons)
             wd_names = [WEEKDAY_NAMES.get(wd, str(wd)) for wd in wds]
             return True, (
                 f"'{grp}' guruhi ENG OXIRGI CHORA sifatida, odatiy Seshanba/Payshanba "
@@ -3464,7 +3458,7 @@ def build_schedule(request):
                 expected_times_by_date.setdefault(d, set()).update({PARA_TIMES[p1][0], PARA_TIMES[p2][0]})
 
             is_consistent = (
-                len(existing) == 2 * len(canonical_dates)
+                len(existing) == course.total_lessons
                 and all(
                     sc.date in expected_times_by_date and sc.start_time in expected_times_by_date[sc.date]
                     for sc in existing
@@ -3473,16 +3467,6 @@ def build_schedule(request):
             if is_consistent:
                 continue
 
-            # ── 🛡️ MUHIM TUZATISH: bu blok ilgari HECH QANDAY TEKSHIRUVSIZ
-            # guruhning butun jadvalini "kanonik" sana/vaqtlarga qayta yozib
-            # qo'yardi — bu boshqa guruhlar bilan (talaba/o'qituvchi/xona
-            # bo'yicha) haqiqiy to'qnashuv keltirib chiqarishi mumkin edi,
-            # chunki bu yerda busy_index yoki boshqa hech qanday konflikt
-            # tekshiruvi ishlatilmagan. Endi qayta yozishdan OLDIN, yangi
-            # (kanonik) sana/vaqtlar boshqa allaqachon joylashtirilgan
-            # guruhlar bilan to'qnashmasligini tekshiramiz. Agar to'qnashuv
-            # aniqlansa — qayta yozish O'TKAZIB YUBORILADI (joriy, nomukammal
-            # bo'lsa-da xavfsiz jadval saqlanib qoladi) va admin ogohlantiriladi.
             candidate_slots = [(d, PARA_TIMES[p1][0]) for d in canonical_dates] + \
                               [(d, PARA_TIMES[p2][0]) for d in canonical_dates]
             candidate_dates = {d for d, _ in candidate_slots}
@@ -3528,13 +3512,7 @@ def build_schedule(request):
                 continue
 
             GroupSchedule.objects.filter(group=grp).delete()
-            GroupSchedule.objects.bulk_create([
-                GroupSchedule(group=grp, date=d, start_time=PARA_TIMES[p1][0], lesson_number=2 * i + 1)
-                for i, d in enumerate(canonical_dates)
-            ] + [
-                GroupSchedule(group=grp, date=d, start_time=PARA_TIMES[p2][0], lesson_number=2 * i + 2)
-                for i, d in enumerate(canonical_dates)
-            ])
+            _create_group_schedules_bulk(grp, canonical_dates, p1, p2, course.total_lessons)
 
         # ── 🚨🚨 YANGI: OXIRGI HIMOYA QATLAMI — SUBYEKTLARARO HAQIQIY
         # TALABA TO'QNASHUVLARINI ANIQLASH VA HAL QILISH ──

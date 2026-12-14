@@ -122,7 +122,7 @@
                                    name="score_{{ item.student.pk }}"
                                    class="form-control score-input mx-auto"
                                    min="0" max="{{ max_ball }}" step="0.1"
-                                   value="{{ item.score }}"
+                                   value="{% if item.score != '' and item.score is not None %}{{ item.score|floatformat:0 }}{% endif %}"
                                    placeholder="0">
                             {% else %}
                             <span class="text-muted">—</span>

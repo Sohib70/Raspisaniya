@@ -90,19 +90,19 @@
                     <td class="text-center" style="background:#fffde7;">
                         {% if row.is_blocked %}<span class="text-muted">—</span>
                         {% elif row.grade and row.grade.midterm is not None %}
-                        <span class="fw-bold" style="color:#e67e22;">{{ row.grade.midterm }}</span>
+                        <span class="fw-bold" style="color:#e67e22;">{{ row.grade.midterm|floatformat:0 }}</span>
                         {% else %}<span class="text-muted">—</span>{% endif %}
                     </td>
                     <td class="text-center" style="background:#f1f8e9;">
                         {% if row.is_blocked %}<span class="text-muted">—</span>
                         {% elif row.grade and row.grade.current is not None %}
-                        <span class="fw-bold" style="color:#27ae60;">{{ row.grade.current }}</span>
+                        <span class="fw-bold" style="color:#27ae60;">{{ row.grade.current|floatformat:0 }}</span>
                         {% else %}<span class="text-muted">—</span>{% endif %}
                     </td>
                     <td class="text-center" style="background:#f3e5f5;">
                         {% if row.is_blocked %}<span class="text-muted">—</span>
                         {% elif row.grade and row.grade.final is not None %}
-                        <span class="fw-bold" style="color:#8e44ad;">{{ row.grade.final }}</span>
+                        <span class="fw-bold" style="color:#8e44ad;">{{ row.grade.final|floatformat:0 }}</span>
                         {% else %}<span class="text-muted">—</span>{% endif %}
                     </td>
                     <td class="text-center" style="background:#e3f2fd;">
@@ -110,7 +110,7 @@
                         <span class="text-danger" style="font-size:0.72rem;">Blok</span>
                         {% elif row.total is not None %}
                         <span class="fw-bold" style="color:{% if row.total >= 55 %}#155724{% else %}#721c24{% endif %};">
-                            {{ row.total }}
+                            {{ row.total|floatformat:0 }}
                         </span>
                         {% else %}<span class="text-muted">—</span>{% endif %}
                     </td>

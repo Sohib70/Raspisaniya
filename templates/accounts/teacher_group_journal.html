@@ -52,7 +52,7 @@
                         <div style="color:#166534;font-size:13px;">✅</div>
                         {% if cell.score is not None %}
                         <div style="font-size:11px;font-weight:700;color:#1b5e20;">
-                            {{ cell.score }}
+                            {{ cell.score|floatformat:0 }}
                         </div>
                         {% else %}
                         <div style="font-size:10px;color:#aaa;">—</div>
@@ -67,7 +67,7 @@
                 <td style="font-weight:700;color:#166534;background:#f0fdf4;">{{ row.came }}</td>
                 <td style="font-weight:700;color:#dc2626;background:#fff5f5;">{{ row.missed }}</td>
                 <td style="font-weight:700;color:#1565c0;background:#eff6ff;font-size:13px;">
-                    {{ row.total_score }}
+                    {{ row.total_score|floatformat:0 }}
                 </td>
             </tr>
             {% endfor %}
@@ -80,7 +80,7 @@
     <h6 class="mb-3 text-muted fw-semibold">📅 Dars kunlari — bosib davomat/baho qo'ying:</h6>
     <div class="d-flex flex-wrap gap-2">
         {% for sched in schedules %}
-        <a href="{% url 'teacher_attendance_grade' sched.pk %}"
+        <a href="{% url 'teacher_attendance_mark' sched.pk %}"
            class="btn btn-sm {% if sched.date == today %}btn-primary{% else %}btn-outline-secondary{% endif %}"
            style="font-size:12px;">
             {{ sched.date|date:"d.m" }}

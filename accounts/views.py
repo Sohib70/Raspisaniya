@@ -9,11 +9,13 @@ from django.db import transaction
 from django.db.models import Sum
 import json
 from datetime import timedelta, date as dt_date
+from decimal import Decimal, ROUND_HALF_UP
 
 
-
-
-
+def round_grade(val):
+    if val is None:
+        return None
+    return int(Decimal(str(val)).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
 
 
 def login_view(request):
@@ -170,7 +172,7 @@ def student_dashboard(request):
         daily_sum = DailyGrade.objects.filter(student=student, schedule__group=grp).aggregate(total=Sum('score'))[
                         'total'] or 0.0
         average_100 = float(daily_sum) / total_lessons
-        current_grade = round(min(average_100 * 0.3, 30.0), 2)
+        current_grade = round_grade(min(average_100 * 0.3, 30.0))
 
         g_obj, _ = Grade.objects.update_or_create(
             student=student, course_group=grp,
@@ -354,7 +356,7 @@ def teacher_group_journal(request, group_pk):
                 cells.append({'att': 'none', 'score': None})
 
         avg_100 = float(total_score) / total_lessons
-        final_current_30 = round(min(avg_100 * 0.3, 30.0), 2)
+        final_current_30 = round_grade(min(avg_100 * 0.3, 30.0))
 
         rows.append({
             'student': student,
@@ -589,7 +591,7 @@ def teacher_attendance_overview(request, group_pk):
                 })
 
         avg_100 = float(total_score) / total_lessons
-        final_current_30 = round(min(avg_100 * 0.3, 30.0), 2)
+        final_current_30 = round_grade(min(avg_100 * 0.3, 30.0))
 
         missed_percent = round(missed / total_lessons * 100) if total_lessons > 0 else 0
         is_blocked = missed_percent > 25 and not group.teacher_can_edit
@@ -634,7 +636,7 @@ def teacher_grades(request, group_pk):
 
         average_100 = float(daily_sum) / total_lessons
         current_30_scale = average_100 * 0.3
-        current_grade = round(min(current_30_scale, 30.0), 2)
+        current_grade = round_grade(min(current_30_scale, 30.0))
 
         Grade.objects.update_or_create(
             student=student_obj, course_group=group,
@@ -685,7 +687,7 @@ def teacher_grades(request, group_pk):
                     )
                     has_error = True
                     break
-                student_grades[field] = val
+                student_grades[field] = round_grade(val)
 
             if has_error:
                 break
@@ -886,7 +888,7 @@ def teacher_daily_grade(request, sched_pk):
                 has_error = True
                 break
 
-            valid_grades_to_save.append((student, score))
+            valid_grades_to_save.append((student, round_grade(score)))
 
         if has_error:
             return redirect('teacher_daily_grade', sched_pk=sched_pk)
@@ -910,7 +912,7 @@ def teacher_daily_grade(request, sched_pk):
 
                 average_100 = float(daily_sum) / total_lessons
                 current_30_scale = average_100 * 0.3
-                current_grade = round(min(current_30_scale, 30.0), 2)
+                current_grade = round_grade(min(current_30_scale, 30.0))
 
                 Grade.objects.update_or_create(
                     student=student, course_group=group,

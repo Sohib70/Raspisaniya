@@ -534,7 +534,8 @@ def lesson_create(request):
 def lesson_schedule(request, pk):
     course = get_object_or_404(Course, pk=pk)
     # Guruhlarni va ularning jadvallarini yuklab olamiz
-    groups = course.groups.prefetch_related('students', 'schedule').select_related('teacher')
+    groups = (
+        course.groups.prefetch_related('students', 'schedule').select_related('teacher').order_by('group_number', 'pk'))
     duration = timedelta(minutes=80)
 
     # 1. Shu kursdagi barcha guruhlarda o'qiyotgan talabalar ID lari (takrorlanmaslik uchun)
@@ -602,18 +603,21 @@ def lesson_schedule(request, pk):
                 "start_time": start_str,
                 "end_time": end_str,
             })
-
+        student_count = len(grp.students.all())          # prefetch keshidan
         groups_data.append({
             "group": grp,
             "schedule_list": schedule_list,
             "addable_students": addable_students,
             "teachers_list": teachers_with_status,
+            "student_count": student_count,
+            "is_full": student_count >= MAX_GROUP_SIZE,
         })
 
     return render(request, "raspisaniya/lesson_schedule.html", {
         "course": course,
         "groups_data": groups_data,
         "rooms": Room.objects.all().order_by('name'),
+        "max_group_size": MAX_GROUP_SIZE,
     })
 
 
@@ -1568,16 +1572,25 @@ def student_schedule_info(request, student_pk):
 @login_required
 def change_group_number(request, group_pk):
     group = get_object_or_404(CourseGroup, pk=group_pk)
+    if not is_admin(request.user):
+        messages.error(request, "Guruh raqamini faqat admin o'zgartira oladi.")
+        return redirect("lesson_schedule", pk=group.course.pk)
     if request.method == "POST":
         new_number = request.POST.get("group_number", "").strip()
-        if new_number.isdigit():
-            group.group_number = int(new_number)
-            group.save(update_fields=['group_number'])
-            messages.success(request, f"Guruh raqami {new_number}-guruh etib o'zgartirildi.")
-        else:
+        if not new_number.isdigit() or int(new_number) < 1:
             messages.error(request, "Iltimos, to'g'ri raqam kiriting!")
+        else:
+            new_number = int(new_number)
+            clash = CourseGroup.objects.filter(
+                course=group.course, group_number=new_number
+            ).exclude(pk=group.pk).exists()
+            if clash:
+                messages.error(
+                    request,
+                    f"{new_number}-guruh bu fanda allaqachon bor. Boshqa raqam tanlang."
+                )
+            else:
+                group.group_number = new_number
+                group.save(update_fields=['group_number'])
+                messages.success(request, f"Guruh raqami {new_number}-guruh etib o'zgartirildi.")
     return redirect("lesson_schedule", pk=group.course.pk)
-
-# ==============================================================================
-# 2. HAFTALIK UMUMIY JADVALDA DARS KARTASI BOSILGANDA (sched_id orqali) ISHLAYDIGAN FUNKSIYA
-# ==============================================================================

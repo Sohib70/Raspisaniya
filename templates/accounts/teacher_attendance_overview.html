@@ -196,7 +196,7 @@
           </td>
           {% endfor %}
           <td class="fw-bold text-primary" style="background:#eff6ff; font-size:0.85rem;">
-            {{ row.total_score }}
+            {{ row.total_score|floatformat:0 }}
           </td>
         </tr>
         {% endfor %}

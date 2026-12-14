@@ -11,6 +11,13 @@ from openpyxl.styles import Font, Alignment
 from django.http import HttpResponse
 from django.contrib.auth.decorators import login_required
 from ..models import Student
+from decimal import Decimal, ROUND_HALF_UP
+
+
+def round_grade(val):
+    if val is None:
+        return 0
+    return int(Decimal(str(val)).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
 
 class NumberedCanvas(canvas.Canvas):
     """PDF sahifalarining ostiga 'Sahifa X / Y' dinamik raqamini qo'yish uchun"""
@@ -149,9 +156,9 @@ def download_vedomost(request, group_id):
             umumiy = "0";
             baho = "-"
         else:
-            jn_val = grade_obj.current if (grade_obj and grade_obj.current is not None) else 0
-            on_val = grade_obj.midterm if (grade_obj and grade_obj.midterm is not None) else 0
-            yn_val = grade_obj.final if (grade_obj and grade_obj.final is not None) else 0
+            jn_val = round_grade(grade_obj.current) if grade_obj else 0
+            on_val = round_grade(grade_obj.midterm) if grade_obj else 0
+            yn_val = round_grade(grade_obj.final) if grade_obj else 0
 
             total_val = jn_val + on_val + yn_val
             jn = str(jn_val);
@@ -365,7 +372,7 @@ def export_grades_only_excel(request, group_pk):
         rows.append({
             'student': student,
             'cells': cells,
-            'total_score': round(total_score, 2),   # ✅ 2 xonagacha yaxlitlash (masalan 3.38)
+            'total_score': round_grade(total_score),
             'is_blocked': is_blocked,
         })
 
@@ -388,7 +395,7 @@ def export_grades_only_excel(request, group_pk):
             if cell['att'] == 'absent':
                 row_data.append("X")
             elif cell['score'] is not None:
-                row_data.append(int(cell['score']))
+                row_data.append(round_grade(cell['score']))
             else:
                 row_data.append("—")
         row_data.append(row['total_score'])
@@ -622,7 +629,7 @@ def download_journal_pdf(request, group_id):
             if is_present is False:
                 cell_val = "<b>X</b>"
             elif score is not None:
-                cell_val = str(int(score)) if float(score).is_integer() else str(score)
+                cell_val = str(round_grade(score))
             elif is_present is True:
                 cell_val = "✓"
 
